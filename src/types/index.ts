@@ -1,0 +1,235 @@
+export type AQICategory = 
+  | 'Good' 
+  | 'Satisfactory' 
+  | 'Moderate' 
+  | 'Poor' 
+  | 'Very Poor' 
+  | 'Severe' 
+  | 'Hazardous';
+
+export interface PollutantDetail {
+  code: 'pm25' | 'pm10' | 'no2' | 'so2' | 'co' | 'o3';
+  name: string;
+  fullName: string;
+  value: number;
+  unit: string;
+  subIndex: number;
+  category: AQICategory;
+  safeLimit24h: number; // Indian CPCB standard safe limit (e.g. 60 for PM2.5, 100 for PM10)
+  percentOfLimit: number;
+  healthImpact: string;
+  primarySources: string[];
+}
+
+export interface MonitoringStation {
+  id: string;
+  code: string;
+  name: string;
+  locality: string;
+  city: string;
+  state: string;
+  pinCode: string;
+  coordinates: {
+    lat: number;
+    lng: number;
+  };
+  distanceKm?: number;
+  agency: string; // e.g., "CPCB - Central Pollution Control Board" or "DPCC"
+  stationType: 'Industrial' | 'Residential & Commercial' | 'Commercial & Industrial' | 'Traffic & Urban' | 'Rural';
+  lastUpdated: string;
+  status: 'active' | 'maintenance' | 'offline';
+}
+
+export interface WeatherCondition {
+  temperature: number; // Celsius
+  humidity: number;    // %
+  windSpeed: number;   // km/h
+  windDirection: string; // e.g. "NW"
+  pressure: number;    // hPa
+  condition: string;   // e.g. "Winter Smog / Haze"
+  inversionRisk: 'Low' | 'Moderate' | 'High' | 'Severe';
+  dewPoint: number;
+  visibilityKm: number;
+}
+
+export interface HourlyAQIReading {
+  time: string; // e.g. "06:00"
+  aqi: number;
+  pm25: number;
+  pm10: number;
+  category: AQICategory;
+  isInversionPeak?: boolean;
+}
+
+export interface DailyAQITrend {
+  date: string; // e.g. "2026-11-21"
+  dayName: string; // e.g. "Mon"
+  avgAqi: number;
+  maxAqi: number;
+  minAqi: number;
+  category: AQICategory;
+}
+
+export interface AirQualityData {
+  aqi: number;
+  category: AQICategory;
+  color: string;
+  textColor: string;
+  bgColor: string;
+  borderColor: string;
+  prominentPollutant: 'pm25' | 'pm10' | 'no2' | 'so2' | 'co' | 'o3';
+  healthAdvisory: string;
+  immediateActions: string[];
+  maskRecommendation: 'No mask required' | 'Basic cloth mask' | 'N95 / FFP2 recommended' | 'Strict N95 / N99 fit required';
+  outdoorActivitySafety: 'Safe' | 'Sensitive groups limit' | 'Avoid prolonged exertion' | 'Avoid all outdoor activity';
+  purifierRecommendation: 'Off / Natural ventilation' | 'Low / Eco speed' | 'Continuous medium speed' | 'Maximum Turbo / Continuous HEPA';
+  pollutants: Record<'pm25' | 'pm10' | 'no2' | 'so2' | 'co' | 'o3', PollutantDetail>;
+  weather: WeatherCondition;
+  station: MonitoringStation;
+  hourlyTrends: HourlyAQIReading[];
+  dailyTrends: DailyAQITrend[];
+  dataMode: 'live' | 'cached' | 'demo';
+  dataSourceAttribution: string;
+  lastUpdated: string;
+}
+
+export type HouseholdCategory = 
+  | 'infants' 
+  | 'children' 
+  | 'elderly' 
+  | 'asthma' 
+  | 'cardiac' 
+  | 'pregnant' 
+  | 'athletes' 
+  | 'healthy_adults'
+  | 'pets';
+
+export interface HouseholdMember {
+  id: string;
+  category: HouseholdCategory;
+  title: string;
+  description: string;
+  icon: string;
+  selected: boolean;
+  sensitivityLevel: 'Low' | 'Medium' | 'High' | 'Extremely Vulnerable';
+  recommendedThresholdAQI: number; // safe threshold
+}
+
+export interface ChatMessage {
+  id: string;
+  sender: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+  groundedAQI?: number;
+  groundedLocation?: string;
+  groundedVulnerableGroups?: string[];
+  suggestedFollowUps?: string[];
+}
+
+export interface RoomConfig {
+  id: string;
+  name: string;
+  type: 'living_room' | 'master_bedroom' | 'nursery' | 'kitchen' | 'home_office' | 'balcony_entry';
+  icon: string;
+  defaultAreaSqFt: number;
+  ceilingHeightFt: number;
+  recommendedACH: number; // Air changes per hour (typically 4-5 for polluted cities)
+  currentPurifierCADR?: number; // m3/h or CFM
+  currentPM25?: number; // indoor estimated or measured
+  hasAirConditioner: boolean;
+  hasPlants: boolean;
+  sealedWindows: boolean;
+}
+
+export interface IndoorChecklistItem {
+  id: string;
+  category: 'ventilation' | 'purifier' | 'cooking' | 'dust' | 'lifestyle';
+  title: string;
+  description: string;
+  timeWindow: string; // e.g. "Morning 06:00 - 10:00"
+  completed: boolean;
+  priority: 'High' | 'Medium' | 'Routine';
+  pmImpactEst: string; // e.g. "-25 µg/m³"
+}
+
+export type CommuteMode = 
+  | 'petrol_car' 
+  | 'diesel_suv' 
+  | 'ice_two_wheeler' 
+  | 'ev_car' 
+  | 'ev_two_wheeler' 
+  | 'cng_auto' 
+  | 'metro_train' 
+  | 'electric_bus' 
+  | 'cng_bus' 
+  | 'cycling_walking';
+
+export interface CommuteOptionDetail {
+  mode: CommuteMode;
+  name: string;
+  co2GramsPerKm: number;
+  pm25GramsPerKm: number;
+  costPerKmINR: number;
+  inCabinExposureRisk: 'High' | 'Medium' | 'Low' | 'Moderate';
+  category: 'private_fossil' | 'private_electric' | 'public_transit' | 'active';
+}
+
+export interface DailyPlannerInput {
+  currentCommuteMode: CommuteMode;
+  distanceKm: number;
+  passengers: number;
+  plannedOutdoorTime: string; // "early_morning" | "afternoon" | "evening"
+  outdoorActivityType: 'walking' | 'running_sports' | 'errand' | 'none';
+  hasHEPAAtHome: boolean;
+  cookingFuel: 'lpg_piped_gas' | 'electric_induction' | 'biomass';
+}
+
+export interface DailyPlannerOutput {
+  baselineCO2Kg: number;
+  baselinePM25Grams: number;
+  baselineCostINR: number;
+  optimizedRoutine: {
+    recommendedCommuteMode: CommuteMode;
+    commuteShiftReason: string;
+    recommendedOutdoorTime: string;
+    outdoorShiftReason: string;
+    co2Kg: number;
+    pm25Grams: number;
+    costINR: number;
+  };
+  savings: {
+    co2KgAverted: number;
+    pm25GramsAverted: number;
+    costINRSaved: number;
+    exposureReductionPercent: number;
+  };
+  practicalChecklist: string[];
+}
+
+export interface CleanAirChallengeDay {
+  day: number;
+  title: string;
+  focus: string;
+  description: string;
+  actionableStep: string;
+  co2ImpactEst: string;
+  completed: boolean;
+  category: 'home' | 'transit' | 'community' | 'lifestyle';
+  badgeName: string;
+}
+
+export interface PollutionReport {
+  id: string;
+  ticketId: string;
+  category: 'biomass_trash_burning' | 'construction_dust' | 'idling_commercial' | 'unpaved_road_dust' | 'industrial_smoke' | 'other';
+  locality: string;
+  city: string;
+  landmark: string;
+  severity: 'Moderate' | 'Severe' | 'Critical Emergency';
+  description: string;
+  hasPhoto: boolean;
+  photoUrl?: string;
+  timestamp: string;
+  status: 'Received' | 'Assigned to Ward Inspector' | 'Under Investigation' | 'Resolved';
+  actionAuthority: string; // e.g. "DPCC Flying Squad / Municipal Ward 42"
+}
