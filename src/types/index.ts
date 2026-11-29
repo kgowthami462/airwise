@@ -1,3 +1,4 @@
+/** CPCB National Air Quality Index category labels, ranging from 'Good' to 'Hazardous'. */
 export type AQICategory = 
   | 'Good' 
   | 'Satisfactory' 
@@ -7,6 +8,7 @@ export type AQICategory =
   | 'Severe' 
   | 'Hazardous';
 
+/** Detailed analysis of a single pollutant, including its sub-index, CPCB safe limit, health impact, and primary emission sources. */
 export interface PollutantDetail {
   code: 'pm25' | 'pm10' | 'no2' | 'so2' | 'co' | 'o3';
   name: string;
@@ -21,6 +23,7 @@ export interface PollutantDetail {
   primarySources: string[];
 }
 
+/** A CPCB / DPCC / SPCB continuous ambient air quality monitoring station (CAAQMS). */
 export interface MonitoringStation {
   id: string;
   code: string;
@@ -40,6 +43,7 @@ export interface MonitoringStation {
   status: 'active' | 'maintenance' | 'offline';
 }
 
+/** Current weather conditions relevant to air quality assessment, including thermal inversion risk. */
 export interface WeatherCondition {
   temperature: number; // Celsius
   humidity: number;    // %
@@ -52,6 +56,7 @@ export interface WeatherCondition {
   visibilityKm: number;
 }
 
+/** A single two-hour interval AQI reading in a diurnal (24-hour) pollution cycle. */
 export interface HourlyAQIReading {
   time: string; // e.g. "06:00"
   aqi: number;
@@ -61,6 +66,7 @@ export interface HourlyAQIReading {
   isInversionPeak?: boolean;
 }
 
+/** A single day's AQI summary within a 7-day rolling trend. */
 export interface DailyAQITrend {
   date: string; // e.g. "2026-11-21"
   dayName: string; // e.g. "Mon"
@@ -70,6 +76,7 @@ export interface DailyAQITrend {
   category: AQICategory;
 }
 
+/** Main air quality data model for dashboard display, combining station telemetry, pollutant analysis, weather, and health advisories. */
 export interface AirQualityData {
   aqi: number;
   category: AQICategory;
@@ -93,6 +100,7 @@ export interface AirQualityData {
   lastUpdated: string;
 }
 
+/** Vulnerability category for a household member, used to tailor health advisories. */
 export type HouseholdCategory = 
   | 'infants' 
   | 'children' 
@@ -104,6 +112,7 @@ export type HouseholdCategory =
   | 'healthy_adults'
   | 'pets';
 
+/** A selectable household member profile with sensitivity level and recommended safe AQI threshold. */
 export interface HouseholdMember {
   id: string;
   category: HouseholdCategory;
@@ -115,6 +124,7 @@ export interface HouseholdMember {
   recommendedThresholdAQI: number; // safe threshold
 }
 
+/** A single message in the AI Family Safety Assistant chat conversation. */
 export interface ChatMessage {
   id: string;
   sender: 'user' | 'assistant';
@@ -126,6 +136,7 @@ export interface ChatMessage {
   suggestedFollowUps?: string[];
 }
 
+/** Configuration for a room in the household indoor air quality assessment. */
 export interface RoomConfig {
   id: string;
   name: string;
@@ -141,6 +152,7 @@ export interface RoomConfig {
   sealedWindows: boolean;
 }
 
+/** A single actionable item in the indoor air quality improvement checklist. */
 export interface IndoorChecklistItem {
   id: string;
   category: 'ventilation' | 'purifier' | 'cooking' | 'dust' | 'lifestyle';
@@ -152,6 +164,7 @@ export interface IndoorChecklistItem {
   pmImpactEst: string; // e.g. "-25 µg/m³"
 }
 
+/** Commute transport mode identifier for emission and exposure calculations. */
 export type CommuteMode = 
   | 'petrol_car' 
   | 'diesel_suv' 
@@ -164,6 +177,7 @@ export type CommuteMode =
   | 'cng_bus' 
   | 'cycling_walking';
 
+/** Emission, cost, and exposure metadata for a single commute transport mode. */
 export interface CommuteOptionDetail {
   mode: CommuteMode;
   name: string;
@@ -174,6 +188,7 @@ export interface CommuteOptionDetail {
   category: 'private_fossil' | 'private_electric' | 'public_transit' | 'active';
 }
 
+/** User-provided inputs for the daily commute and activity planner. */
 export interface DailyPlannerInput {
   currentCommuteMode: CommuteMode;
   distanceKm: number;
@@ -184,6 +199,7 @@ export interface DailyPlannerInput {
   cookingFuel: 'lpg_piped_gas' | 'electric_induction' | 'biomass';
 }
 
+/** Computed output of the daily planner, comparing baseline vs. optimized routine with savings. */
 export interface DailyPlannerOutput {
   baselineCO2Kg: number;
   baselinePM25Grams: number;
@@ -206,6 +222,7 @@ export interface DailyPlannerOutput {
   practicalChecklist: string[];
 }
 
+/** A single day's challenge in the 7-day Clean Air Challenge gamification feature. */
 export interface CleanAirChallengeDay {
   day: number;
   title: string;
@@ -218,6 +235,7 @@ export interface CleanAirChallengeDay {
   badgeName: string;
 }
 
+/** A citizen-submitted hyperlocal pollution incident report with status tracking. */
 export interface PollutionReport {
   id: string;
   ticketId: string;

@@ -13,7 +13,12 @@ export function sanitizeString(input: unknown, maxLength: number = 1000): string
 }
 
 /**
- * Validates GPS coordinates.
+ * Validates GPS coordinates to ensure they are finite numbers within the
+ * valid geographic range.
+ *
+ * @param lat - Latitude value to validate (must be between −90 and 90 inclusive).
+ * @param lng - Longitude value to validate (must be between −180 and 180 inclusive).
+ * @returns `true` if both coordinates are valid finite numbers within range; `false` otherwise.
  */
 export function validateCoordinates(lat: number, lng: number): boolean {
   return (
@@ -29,7 +34,14 @@ export function validateCoordinates(lat: number, lng: number): boolean {
 }
 
 /**
- * Validates Base64 image payload (MIME type and size limit).
+ * Validates a Base64-encoded image payload, checking MIME type and file size.
+ *
+ * Accepted formats: JPEG, PNG, WEBP, GIF. The field is optional — passing
+ * `null`, `undefined`, or a non-string value returns `{ valid: true }`.
+ *
+ * @param base64Str - The raw Base64 data URI string (e.g. `data:image/png;base64,...`), or a falsy value.
+ * @param maxSizeBytes - Maximum allowed decoded image size in bytes (default: 5 MB).
+ * @returns An object with `valid: true` on success, or `valid: false` with a human-readable `error` message.
  */
 export function validateImagePayload(base64Str: unknown, maxSizeBytes: number = 5 * 1024 * 1024): { valid: boolean; error?: string } {
   if (!base64Str || typeof base64Str !== 'string') {

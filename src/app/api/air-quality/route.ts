@@ -3,6 +3,7 @@ import { getStationAirQuality } from '@/services/cpcbService';
 import { findNearestStation } from '@/constants/indianStations';
 import { checkRateLimit, getClientIP } from '@/lib/rateLimiter';
 import { validateCoordinates } from '@/lib/validation';
+import { withSecurityHeaders } from '@/lib/apiHeaders';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
     if (!rateCheck.allowed) {
       return NextResponse.json(
         { success: false, error: 'Rate limit exceeded. Please slow down requests.' },
-        { status: 429 }
+        { status: 429, headers: withSecurityHeaders() }
       );
     }
 
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
       } else {
         return NextResponse.json(
           { success: false, error: 'Invalid latitude/longitude coordinates supplied' },
-          { status: 400 }
+          { status: 400, headers: withSecurityHeaders() }
         );
       }
     }
@@ -45,12 +46,12 @@ export async function GET(request: NextRequest) {
     }
 
     const data = await getStationAirQuality(targetStationId, mode || undefined);
-    return NextResponse.json({ success: true, data });
-  } catch (err: any) {
+    return NextResponse.json({ success: true, data }, { headers: withSecurityHeaders() });
+  } catch (err: unknown) {
     console.error('API /api/air-quality error:', err);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch air quality data' },
-      { status: 500 }
+      { status: 500, headers: withSecurityHeaders() }
     );
   }
 }

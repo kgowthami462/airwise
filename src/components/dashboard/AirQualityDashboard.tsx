@@ -346,9 +346,11 @@ export default function AirQualityDashboard() {
             </p>
           </div>
 
-          <div className="flex items-center gap-1 bg-sage-100 p-1 rounded-xl self-start sm:self-auto text-xs font-semibold">
+          <div className="flex items-center gap-1 bg-sage-100 p-1 rounded-xl self-start sm:self-auto text-xs font-semibold" role="tablist" aria-label="Chart view options">
             <button
               onClick={() => setActiveChartTab('diurnal')}
+              role="tab"
+              aria-pressed={activeChartTab === 'diurnal'}
               className={`px-3 py-1.5 rounded-lg transition ${
                 activeChartTab === 'diurnal'
                   ? 'bg-forest-700 text-white shadow-sm'
@@ -359,6 +361,8 @@ export default function AirQualityDashboard() {
             </button>
             <button
               onClick={() => setActiveChartTab('weekly')}
+              role="tab"
+              aria-pressed={activeChartTab === 'weekly'}
               className={`px-3 py-1.5 rounded-lg transition ${
                 activeChartTab === 'weekly'
                   ? 'bg-forest-700 text-white shadow-sm'
@@ -371,7 +375,7 @@ export default function AirQualityDashboard() {
         </div>
 
         {/* Charts Container */}
-        <div className="h-72 w-full pt-2">
+        <div className="h-72 w-full pt-2" aria-label={activeChartTab === 'diurnal' ? '24-hour diurnal air quality chart' : '7-day air quality trend chart'}>
           {activeChartTab === 'diurnal' ? (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={hourlyTrends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>

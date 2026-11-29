@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PollutionReport } from '@/types';
 import { checkRateLimit, getClientIP } from '@/lib/rateLimiter';
 import { sanitizeString, validateImagePayload } from '@/lib/validation';
+import { withSecurityHeaders } from '@/lib/apiHeaders';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,10 +53,13 @@ let communityReports: PollutionReport[] = [
 ];
 
 export async function GET() {
-  return NextResponse.json({
-    success: true,
-    data: communityReports,
-  });
+  return NextResponse.json(
+    {
+      success: true,
+      data: communityReports,
+    },
+    { headers: withSecurityHeaders() }
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -65,11 +69,11 @@ export async function POST(request: NextRequest) {
     const rateCheck = checkRateLimit(`report-${clientIP}`, 15, 60 * 1000);
     if (!rateCheck.allowed) {
       return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Too many reports submitted. Please wait before submitting another report.' 
+        {
+          success: false,
+          error: 'Too many reports submitted. Please wait before submitting another report.',
         },
-        { status: 429 }
+        { status: 429, headers: withSecurityHeaders() }
       );
     }
 
@@ -80,7 +84,7 @@ export async function POST(request: NextRequest) {
     if (!category || !locality || !city || !description) {
       return NextResponse.json(
         { success: false, error: 'Missing required report fields (category, locality, city, description)' },
-        { status: 400 }
+        { status: 400, headers: withSecurityHeaders() }
       );
     }
 
@@ -96,7 +100,7 @@ export async function POST(request: NextRequest) {
     if (!validCategories.includes(category)) {
       return NextResponse.json(
         { success: false, error: 'Invalid pollution category specified' },
-        { status: 400 }
+        { status: 400, headers: withSecurityHeaders() }
       );
     }
 
@@ -106,7 +110,7 @@ export async function POST(request: NextRequest) {
       if (!imgCheck.valid) {
         return NextResponse.json(
           { success: false, error: imgCheck.error || 'Invalid photo upload' },
-          { status: 400 }
+          { status: 400, headers: withSecurityHeaders() }
         );
       }
     }
@@ -130,14 +134,17 @@ export async function POST(request: NextRequest) {
 
     communityReports = [newReport, ...communityReports.slice(0, 49)]; // maintain last 50 reports in memory
 
-    return NextResponse.json({
-      success: true,
-      data: newReport,
-    });
-  } catch (err: any) {
+    return NextResponse.json(
+      {
+        success: true,
+        data: newReport,
+      },
+      { headers: withSecurityHeaders() }
+    );
+  } catch (err: unknown) {
     return NextResponse.json(
       { success: false, error: 'Failed to submit pollution report' },
-      { status: 500 }
+      { status: 500, headers: withSecurityHeaders() }
     );
   }
 }

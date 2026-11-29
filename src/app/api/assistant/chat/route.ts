@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { askFamilySafetyAssistant } from '@/services/geminiService';
 import { checkRateLimit, getClientIP } from '@/lib/rateLimiter';
 import { sanitizeString } from '@/lib/validation';
+import { withSecurityHeaders } from '@/lib/apiHeaders';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
         },
         { 
           status: 429,
-          headers: { 'Retry-After': String(Math.ceil(rateCheck.resetMs / 1000)) }
+          headers: withSecurityHeaders({ 'Retry-After': String(Math.ceil(rateCheck.resetMs / 1000)) })
         }
       );
     }
@@ -30,14 +31,14 @@ export async function POST(request: NextRequest) {
     if (!message || typeof message !== 'string') {
       return NextResponse.json(
         { success: false, error: 'Query message is required' },
-        { status: 400 }
+        { status: 400, headers: withSecurityHeaders() }
       );
     }
 
     if (!airQuality) {
       return NextResponse.json(
         { success: false, error: 'Air quality metrics are required for grounded advice' },
-        { status: 400 }
+        { status: 400, headers: withSecurityHeaders() }
       );
     }
 
@@ -50,8 +51,8 @@ export async function POST(request: NextRequest) {
       plannedActivity: plannedActivity ? sanitizeString(plannedActivity, 100) : undefined,
       timeOfDay: timeOfDay ? sanitizeString(timeOfDay, 50) : undefined,
       conversationHistory: Array.isArray(conversationHistory)
-        ? conversationHistory.slice(-6).map((h: any) => ({
-            role: h.role === 'user' ? 'user' : 'assistant',
+        ? conversationHistory.slice(-6).map((h: { role: string; content: string }) => ({
+            role: h.role === 'user' ? 'user' as const : 'assistant' as const,
             content: sanitizeString(h.content, 1500),
           }))
         : [],
@@ -60,12 +61,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: result,
-    });
-  } catch (err: any) {
+    }, { headers: withSecurityHeaders() });
+  } catch (err: unknown) {
     console.error('API /api/assistant/chat error:', err);
     return NextResponse.json(
       { success: false, error: 'Internal AI assistant error. Fallback protection active.' },
-      { status: 500 }
+      { status: 500, headers: withSecurityHeaders() }
     );
   }
 }

@@ -4,12 +4,9 @@ import React, { useState } from 'react';
 import { 
   Wind, 
   MapPin, 
-  ShieldCheck, 
   Users, 
   RefreshCw, 
-  SlidersHorizontal,
-  ChevronDown,
-  Info
+  ChevronDown
 } from 'lucide-react';
 import { useAirWise } from '@/context/AirWiseContext';
 import LocationSearchModal from '../search/LocationSearchModal';
@@ -71,6 +68,8 @@ export default function Header({ activeTab, setActiveTab }: HeaderProps) {
                   onClick={() => setShowModeDropdown(!showModeDropdown)}
                   className="flex items-center gap-1.5 text-xs bg-forest-800/80 hover:bg-forest-700 px-2.5 py-0.5 rounded border border-forest-600 transition"
                   title="Toggle data attribution mode"
+                  aria-expanded={showModeDropdown}
+                  aria-haspopup="true"
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
@@ -86,13 +85,14 @@ export default function Header({ activeTab, setActiveTab }: HeaderProps) {
                 </button>
 
                 {showModeDropdown && (
-                  <div className="absolute right-0 mt-1 w-48 bg-white text-forest-900 rounded-lg shadow-lg border border-sage-200 py-1.5 z-50 text-xs">
+                  <div className="absolute right-0 mt-1 w-48 bg-white text-forest-900 rounded-lg shadow-lg border border-sage-200 py-1.5 z-50 text-xs" role="menu">
                     <button
                       onClick={() => {
                         setDataMode('live');
                         setShowModeDropdown(false);
                       }}
                       className="w-full text-left px-3 py-1.5 hover:bg-sage-50 flex items-center justify-between"
+                      role="menuitem"
                     >
                       <span className="font-medium">Live CPCB / OpenAQ</span>
                       {dataMode === 'live' && <span className="text-emerald-600 font-bold">✓</span>}
@@ -103,6 +103,7 @@ export default function Header({ activeTab, setActiveTab }: HeaderProps) {
                         setShowModeDropdown(false);
                       }}
                       className="w-full text-left px-3 py-1.5 hover:bg-sage-50 flex items-center justify-between"
+                      role="menuitem"
                     >
                       <span>Cached Station Log</span>
                       {dataMode === 'cached' && <span className="text-amber-600 font-bold">✓</span>}
@@ -113,6 +114,7 @@ export default function Header({ activeTab, setActiveTab }: HeaderProps) {
                         setShowModeDropdown(false);
                       }}
                       className="w-full text-left px-3 py-1.5 hover:bg-sage-50 flex items-center justify-between"
+                      role="menuitem"
                     >
                       <span>Demonstration Mode</span>
                       {dataMode === 'demo' && <span className="text-blue-600 font-bold">✓</span>}

@@ -4,6 +4,7 @@ import { buildPollutantDetail, calculateInversionRisk, getAQICategory, getCatego
 
 // In-memory cache for API resilience
 const cache: Record<string, { timestamp: number; data: AirQualityData }> = {};
+/** Time-to-live for the in-memory air quality data cache, in milliseconds (10 minutes). */
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 /**
@@ -55,6 +56,13 @@ export function generateDiurnalReadings(baseAQI: number, basePM25: number, baseP
   return readings;
 }
 
+/**
+ * Generates a synthetic 7-day rolling AQI trend using sinusoidal day-to-day
+ * meteorological variance around a base AQI value.
+ *
+ * @param baseAQI - The baseline AQI to oscillate around.
+ * @returns An array of 7 {@link DailyAQITrend} entries (Mon–Sun) ending at today.
+ */
 export function generateDailyTrends(baseAQI: number): DailyAQITrend[] {
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const todayIndex = new Date().getDay(); // 0 is Sun

@@ -1,5 +1,16 @@
 import { CommuteMode, CommuteOptionDetail, DailyPlannerInput, DailyPlannerOutput } from '../types';
 
+/**
+ * Emission factors, cost-per-km, and in-cabin exposure risk metadata for each
+ * commute transport mode available in Indian cities.
+ *
+ * Data sources:
+ * - **TERI** (The Energy and Resources Institute): Vehicular lifecycle CO₂ emission factors.
+ * - **ARAI** (Automotive Research Association of India): BS-VI and EV lifecycle tailpipe
+ *   and non-exhaust (tire/brake abrasion) PM2.5 emission factors.
+ * - **DMRC CDM verification**: Metro rail per-passenger-km CO₂ estimates.
+ * - **CSE Winter Studies**: In-cabin particulate infiltration exposure risk ratings.
+ */
 export const COMMUTE_MODES_METADATA: Record<CommuteMode, CommuteOptionDetail> = {
   petrol_car: {
     mode: 'petrol_car',
@@ -93,6 +104,13 @@ export const COMMUTE_MODES_METADATA: Record<CommuteMode, CommuteOptionDetail> = 
   },
 };
 
+/**
+ * Array of scientific references and key assumptions underlying the emission
+ * calculations and exposure recommendations in this module.
+ *
+ * Each entry cites the institutional source (e.g. TERI, ARAI, DMRC, CSE, SAFAR-India)
+ * and provides a brief detail of the data point or methodology used.
+ */
 export const SCIENTIFIC_SOURCES_AND_ASSUMPTIONS = [
   {
     topic: 'Vehicular Tailpipe & Non-Exhaust Emissions',
@@ -116,6 +134,16 @@ export const SCIENTIFIC_SOURCES_AND_ASSUMPTIONS = [
   },
 ];
 
+/**
+ * Computes a daily commute and activity plan comparing the user's current routine
+ * against an optimized alternative, with CO₂, PM2.5, and cost savings.
+ *
+ * @param input - The user's current commute mode, distance, passengers, planned outdoor
+ *   activity time, activity type, home HEPA status, and cooking fuel type.
+ * @param currentAQI - The current ambient AQI value (defaults to 320 for winter smog scenario).
+ * @returns A {@link DailyPlannerOutput} containing baseline metrics, recommended routine,
+ *   computed savings, and an actionable checklist of practical steps.
+ */
 export function calculateDailyPlan(input: DailyPlannerInput, currentAQI: number = 320): DailyPlannerOutput {
   const modeData = COMMUTE_MODES_METADATA[input.currentCommuteMode];
   const roundTripDistance = input.distanceKm * 2;

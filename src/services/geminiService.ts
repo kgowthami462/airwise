@@ -1,9 +1,27 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AirQualityData, HouseholdMember } from '../types';
 
+/** A single entry in the chat conversation history used for multi-turn context. */
 export interface ChatHistoryEntry {
   role: 'user' | 'assistant';
   content: string;
+}
+
+/**
+ * Structured metrics extracted from grounded air quality telemetry,
+ * attached to every AI assistant response for transparency and auditability.
+ */
+export interface GroundedMetrics {
+  location: string;
+  station: string;
+  aqi: number;
+  category: string;
+  pm25: number;
+  pm10: number;
+  vulnerableGroupsConsidered: string[];
+  inversionRisk: string;
+  dataFreshness: string;
+  missingPollutantsDisclosed: string[];
 }
 
 interface AssistantQueryContext {
@@ -17,7 +35,7 @@ interface AssistantQueryContext {
 export async function askFamilySafetyAssistant(
   userPrompt: string,
   context: AssistantQueryContext
-): Promise<{ text: string; groundedMetrics: any; followUpSuggestions: string[] }> {
+): Promise<{ text: string; groundedMetrics: GroundedMetrics; followUpSuggestions: string[] }> {
   const { airQuality, householdMembers, conversationHistory = [] } = context;
   const selectedMembers = householdMembers.filter((m) => m.selected);
   const memberLabels = selectedMembers.length > 0 

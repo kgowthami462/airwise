@@ -1,5 +1,6 @@
 import { AQICategory, PollutantDetail } from '../types';
 
+/** Concentration-to-index breakpoint pair used in the CPCB linear interpolation formula. */
 export interface AQIBreakpoint {
   cLow: number;
   cHigh: number;
@@ -7,7 +8,15 @@ export interface AQIBreakpoint {
   iHigh: number;
 }
 
-// Official CPCB Breakpoints for India (24-hour average standards)
+/**
+ * Official CPCB (Central Pollution Control Board) National Air Quality Index breakpoints
+ * for India, based on 24-hour average concentration standards for six criteria pollutants.
+ *
+ * Each pollutant maps to an ordered array of breakpoint brackets from 'Good' (index 0–50)
+ * through 'Severe' (index 401–500). Concentrations are in µg/m³ except CO which is in mg/m³.
+ *
+ * @see https://cpcb.nic.in/National-Air-Quality-Index/
+ */
 export const CPCB_BREAKPOINTS: Record<'pm25' | 'pm10' | 'no2' | 'so2' | 'co' | 'o3', AQIBreakpoint[]> = {
   pm25: [
     { cLow: 0, cHigh: 30, iLow: 0, iHigh: 50 },         // Good
@@ -59,6 +68,10 @@ export const CPCB_BREAKPOINTS: Record<'pm25' | 'pm10' | 'no2' | 'so2' | 'co' | '
   ],
 };
 
+/**
+ * CPCB 24-hour (or 8-hour for CO and O3) ambient air quality safe-limit standards
+ * for each criteria pollutant. Units: µg/m³ for all except CO which is mg/m³.
+ */
 export const CPCB_SAFE_LIMITS: Record<string, number> = {
   pm25: 60,   // µg/m³ 24h standard
   pm10: 100,  // µg/m³ 24h standard
@@ -68,6 +81,32 @@ export const CPCB_SAFE_LIMITS: Record<string, number> = {
   o3: 100,    // µg/m³ 8h standard
 };
 
+/** Scaling factor for pollutant concentrations exceeding the highest CPCB breakpoint */
+const BEYOND_BREAKPOINT_SCALE_FACTOR = 0.4;
+/** Maximum capped sub-index value for extreme concentrations */
+const MAX_CAPPED_SUB_INDEX = 800;
+
+/**
+ * Calculates the AQI sub-index for a given pollutant concentration using
+ * CPCB linear interpolation.
+ *
+ * Uses the standard formula:
+ * `Ip = ((IHi - ILo) / (BPHi - BPLo)) * (Cp - BPLo) + ILo`
+ *
+ * where:
+ * - `Ip` is the sub-index for pollutant `p`
+ * - `Cp` is the truncated concentration of pollutant `p`
+ * - `BPHi` / `BPLo` are the concentration breakpoints bracketing `Cp`
+ * - `IHi` / `ILo` are the corresponding AQI index breakpoints
+ *
+ * For concentrations exceeding the highest breakpoint, a linear extrapolation
+ * scaled by {@link BEYOND_BREAKPOINT_SCALE_FACTOR} is applied, capped at
+ * {@link MAX_CAPPED_SUB_INDEX}.
+ *
+ * @param pollutant - The pollutant code to calculate the sub-index for.
+ * @param concentration - The measured concentration value (units match CPCB_BREAKPOINTS).
+ * @returns The computed AQI sub-index (rounded integer), or 0 if concentration is negative.
+ */
 export function calculateSubIndex(pollutant: 'pm25' | 'pm10' | 'no2' | 'so2' | 'co' | 'o3', concentration: number): number {
   if (concentration < 0) return 0;
   const breakpoints = CPCB_BREAKPOINTS[pollutant];
@@ -82,13 +121,28 @@ export function calculateSubIndex(pollutant: 'pm25' | 'pm10' | 'no2' | 'so2' | '
   // Beyond upper bracket
   const maxBp = breakpoints[breakpoints.length - 1];
   if (concentration > maxBp.cHigh) {
-    const extra = (concentration - maxBp.cHigh) * 0.4;
-    return Math.min(Math.round(maxBp.iHigh + extra), 800);
+    const extra = (concentration - maxBp.cHigh) * BEYOND_BREAKPOINT_SCALE_FACTOR;
+    return Math.min(Math.round(maxBp.iHigh + extra), MAX_CAPPED_SUB_INDEX);
   }
 
   return 0;
 }
 
+/**
+ * Maps a numeric AQI value to its CPCB National AQI category label.
+ *
+ * Category thresholds:
+ * - 0–50: Good
+ * - 51–100: Satisfactory
+ * - 101–200: Moderate
+ * - 201–300: Poor
+ * - 301–400: Very Poor
+ * - 401–500: Severe
+ * - >500: Hazardous (beyond CPCB scale)
+ *
+ * @param aqi - The numeric AQI value.
+ * @returns The corresponding {@link AQICategory} label.
+ */
 export function getAQICategory(aqi: number): AQICategory {
   if (aqi <= 50) return 'Good';
   if (aqi <= 100) return 'Satisfactory';
@@ -99,6 +153,13 @@ export function getAQICategory(aqi: number): AQICategory {
   return 'Hazardous';
 }
 
+/**
+ * Returns the visual theme (hex color, Tailwind CSS classes, and health description)
+ * associated with a given AQI category, used for rendering dashboard cards and charts.
+ *
+ * @param category - The AQI category to look up.
+ * @returns An object containing `color`, `textColor`, `bgColor`, `borderColor`, and `description`.
+ */
 export function getCategoryTheme(category: AQICategory): {
   color: string;
   textColor: string;
@@ -167,6 +228,15 @@ export function getCategoryTheme(category: AQICategory): {
   }
 }
 
+/**
+ * Constructs a complete {@link PollutantDetail} object for a given pollutant,
+ * computing its sub-index, AQI category, percentage of CPCB safe limit,
+ * and attaching human-readable metadata (full name, unit, health impact, sources).
+ *
+ * @param code - The pollutant identifier code.
+ * @param value - The measured concentration value.
+ * @returns A fully populated {@link PollutantDetail} object.
+ */
 export function buildPollutantDetail(
   code: 'pm25' | 'pm10' | 'no2' | 'so2' | 'co' | 'o3',
   value: number
@@ -230,6 +300,24 @@ export function buildPollutantDetail(
   };
 }
 
+/**
+ * Estimates the thermal inversion risk level based on meteorological conditions
+ * and time of day.
+ *
+ * Scoring methodology (additive point system):
+ * - **Time of day**: Early morning (04:00–09:00) = +3; evening/night (19:00–04:00) = +2; midday = +0.
+ * - **Temperature**: <15°C = +3; <20°C = +2; <25°C = +1.
+ * - **Humidity**: >75% = +2; >60% = +1.
+ * - **Wind speed**: <5 km/h = +3; <10 km/h = +1.
+ *
+ * Risk thresholds: ≥9 = Severe, ≥7 = High, ≥4 = Moderate, <4 = Low.
+ *
+ * @param temperature - Ambient temperature in Celsius.
+ * @param humidity - Relative humidity as a percentage.
+ * @param windSpeed - Wind speed in km/h.
+ * @param hourOfDay - Current hour (0–23).
+ * @returns The estimated inversion risk level.
+ */
 export function calculateInversionRisk(
   temperature: number,
   humidity: number,
